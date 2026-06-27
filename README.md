@@ -407,3 +407,6 @@ git clone <link>
 docker-compose up --build -d
 docker-compose exec web python manage.py migrate
 ```
+
+# Postman uchun link
+https://documenter.getpostman.com/view/54877773/2sBXwyG6wk
