@@ -1,28 +1,40 @@
 import io
 import matplotlib.pyplot as plt
 import matplotlib
+
 matplotlib.use('Agg')  # server uchun, ekransiz ishlaydi
 
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
 from reportlab.lib.utils import ImageReader
+import matplotlib.ticker as ticker
 
 
-def generate_plot(transactions):
+def generate_plot(transactions, currency='SUM'):
+    from decimal import Decimal
+    from django.conf import settings
+
+    rate = Decimal(str(settings.CURRENCY_RATES[currency]))
+
     dates = [t.date for t in transactions]
-    incomes = [float(t.amount) if t.type == 'income' else 0 for t in transactions]
-    expenses = [float(t.amount) if t.type == 'expense' else 0 for t in transactions]
+    incomes = [float(t.amount / rate) if t.type == 'income' else 0 for t in transactions]
+    expenses = [float(t.amount / rate) if t.type == 'expense' else 0 for t in transactions]
 
-    fig, ax = plt.subplots(figsize=(14, 5))  # kattaroq
+    fig, ax = plt.subplots(figsize=(14, 5))
     ax.plot(dates, incomes, color='green', label='Kirim', linewidth=2)
     ax.plot(dates, expenses, color='red', label='Chiqim', linewidth=2)
-    ax.legend()
-    ax.set_title("Kirim va Chiqim dinamikasi")
+    ax.set_title(f"Kirim va Chiqim dinamikasi ({currency})", fontsize=14, fontweight='bold')
+    ax.legend(fontsize=12)
     ax.grid(True, linestyle='--', alpha=0.7)
-    fig.autofmt_xdate()  # sana labellarni to'g'rilaydi
+    ax.yaxis.set_major_formatter(ticker.FuncFormatter(lambda x, p: f"{int(x):,}"))
+    ax.tick_params(axis='x', labelsize=11, width=2, labelrotation=45)
+    ax.tick_params(axis='y', labelsize=11, width=2)
+    plt.yticks(fontweight='bold')
+    plt.xticks(fontweight='bold')
+    fig.autofmt_xdate()
 
     buf = io.BytesIO()
-    plt.savefig(buf, format='png', bbox_inches='tight')  # label kesilmasin
+    plt.savefig(buf, format='png', bbox_inches='tight', dpi=150)
     plt.close()
     buf.seek(0)
     return buf
@@ -62,7 +74,7 @@ def generate_pdf(transactions, period, currency):
     c.drawString(50, height - 50, f"Hisobot: {period} | {currency}")
 
     # Plot grafik
-    plot_buf = generate_plot(transactions)
+    plot_buf = generate_plot(transactions, currency)  # ← currency qo'sh
     plot_img = ImageReader(plot_buf)
     c.drawImage(plot_img, 50, height - 350, width=500, height=250)
 
