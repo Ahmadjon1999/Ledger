@@ -8,6 +8,7 @@ from decimal import Decimal
 from rest_framework.response import Response
 from django.http import FileResponse
 from .reports import generate_pdf
+from rest_framework import status
 
 from .models import Category, Transaction
 from .serializers import CategorySerializer, TransactionSerializer
@@ -58,7 +59,7 @@ class StatisticsView(APIView):
         currency = request.query_params.get('currency', 'SUM').upper()
 
         if currency not in CURRENCY_RATES:
-            return Response({"message": "Noto'g'ri valyuta"}, status=400)
+            return Response({"message": "Noto'g'ri valyuta"}, status=status.HTTP_400_BAD_REQUEST)
 
         now = timezone.now()
         if period == 'day':

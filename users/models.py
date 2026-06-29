@@ -7,7 +7,7 @@ from django.utils.timezone import now
 from django.db import models
 from django.contrib.auth.models import AbstractUser
 from rest_framework_simplejwt.tokens import RefreshToken
-from django.contrib.auth.hashers import is_password_usable
+
 
 from config.settings import Time_for_email
 
