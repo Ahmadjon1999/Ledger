@@ -8,6 +8,7 @@ from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
 from reportlab.lib.utils import ImageReader
 import matplotlib.ticker as ticker
+import matplotlib.dates as mdates
 
 
 def generate_plot(transactions, currency='SUM'):
@@ -31,6 +32,7 @@ def generate_plot(transactions, currency='SUM'):
     ax.tick_params(axis='y', labelsize=11, width=2)
     plt.yticks(fontweight='bold')
     plt.xticks(fontweight='bold')
+    ax.xaxis.set_major_formatter(mdates.DateFormatter('%Y-%m-%d'))
     fig.autofmt_xdate()
 
     buf = io.BytesIO()

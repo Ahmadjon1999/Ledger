@@ -25,10 +25,16 @@ class Transaction(BaseColumns):
         EUR = 'EUR', 'Euro'
         RUB = 'RUB', 'Rubl'
 
+    class PaymentMethod(models.TextChoices):
+        CASH = 'cash', 'Naqd'
+        CARD = 'card', 'Karta'
+
+
 
     type = models.CharField(max_length=7, choices=TransactionType.choices, default=TransactionType.INCOME)
     amount = models.DecimalField(max_digits=12, decimal_places=2)
     currency = models.CharField(max_length=3, choices=Currency.choices, default=Currency.SUM)
+    payment_method = models.CharField(max_length=4, choices=PaymentMethod.choices, default=PaymentMethod.CASH)
     category = models.ForeignKey(to=Category, on_delete=models.PROTECT)
     user = models.ForeignKey(to=CustomUser, on_delete=models.CASCADE)
     description = models.TextField(null=True, blank=True)

@@ -28,11 +28,12 @@ urlpatterns = router.urls + [
 
 
 # {
-#     "type": "expense" "income",
-#     "amount": 100,
-#     "currency": "USD",
-#     "category": "52880729-aeed-4304-beac-d8b461ef2b84",
-#     "description": "Kafe",
+#     "type": "expense",
+#     "amount": 50000,
+#     "currency": "SUM",
+#     "payment_method": "card",
+#     "category": "uuid",
+#     "description": "Test"
 #     "date": "2026-06-24T18:00:00"
 # }
 
@@ -45,11 +46,16 @@ urlpatterns = router.urls + [
 # DELETE /transaction/categories/{id}/ — delete
 
 
-
+# /transaction/statistics/?date=2026-06-18
 # /transaction/statistics/?period=day — kunlik
 # /transaction/statistics/?period=week — haftalik
 # /transaction/statistics/?period=month — oylik (default)
 
+
+# GET /transaction/transactions/?type=expense
+# GET /transaction/transactions/?payment_method=card
+# GET /transaction/transactions/?type=expense&payment_method=cash
+# GET /transaction/transactions/?category=uuid&payment_method=card
 # GET /transaction/transactions/?type=income
 # GET /transaction/transactions/?type=expense&category=uuid
 

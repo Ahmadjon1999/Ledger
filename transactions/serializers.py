@@ -19,7 +19,7 @@ class TransactionSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Transaction
-        fields = ['id', 'type', 'amount', 'currency', 'category', 'description', 'date']
+        fields = ['id', 'type', 'amount', 'currency', 'payment_method',  'category', 'description', 'date']
         read_only_fields = ['id']
 
     def validate_amount(self, value):

@@ -37,18 +37,21 @@ class TransactionViewSet(ModelViewSet):
 
         type = self.request.query_params.get('type')
         category = self.request.query_params.get('category')
+        payment_method = self.request.query_params.get('payment_method')
 
         if type:
             queryset = queryset.filter(type=type)
         if category:
             queryset = queryset.filter(category__id=category)
+        if payment_method:
+            queryset = queryset.filter(payment_method=payment_method)
 
         return queryset
 
+
+
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
-
-
 
 
 class StatisticsView(APIView):
@@ -57,19 +60,34 @@ class StatisticsView(APIView):
     def get(self, request):
         period = request.query_params.get('period', 'month')
         currency = request.query_params.get('currency', 'SUM').upper()
+        payment_method = request.query_params.get('payment_method')
+        date_param = request.query_params.get('date')
 
         if currency not in CURRENCY_RATES:
             return Response({"message": "Noto'g'ri valyuta"}, status=status.HTTP_400_BAD_REQUEST)
 
-        now = timezone.now()
-        if period == 'day':
-            start_date = now - timedelta(days=1)
-        elif period == 'week':
-            start_date = now - timedelta(weeks=1)
-        else:
-            start_date = now - timedelta(days=30)
+        transactions = Transaction.objects.filter(user=request.user)
 
-        transactions = Transaction.objects.filter(user=request.user, date__gte=start_date)
+        if date_param:
+            transactions = transactions.filter(date__date=date_param)
+        else:
+            now = timezone.now()
+            if period == 'day':
+                start_date = now - timedelta(days=1)
+            elif period == 'week':
+                start_date = now - timedelta(weeks=1)
+            elif period == 'year':
+                start_date = now - timedelta(days=365)
+            elif period == 'all':
+                start_date = None
+            else:
+                start_date = now - timedelta(days=30)
+
+            if start_date:
+                transactions = transactions.filter(date__gte=start_date)
+
+        if payment_method:
+            transactions = transactions.filter(payment_method=payment_method)
 
         income = transactions.filter(type='income').aggregate(total=Sum('amount'))['total'] or 0
         expense = transactions.filter(type='expense').aggregate(total=Sum('amount'))['total'] or 0
@@ -85,8 +103,9 @@ class StatisticsView(APIView):
             return {c['category__name']: f"{round(c['total']/total*100)}%" for c in cats}
 
         return Response({
-            "period": period,
+            "period": period if not date_param else date_param,
             "currency": currency,
+            "payment_method": payment_method or "all",
             "income": income,
             "expense": expense,
             "balance": balance,
@@ -102,6 +121,7 @@ class ReportView(APIView):
     def get(self, request):
         period = request.query_params.get('period', 'month')
         currency = request.query_params.get('currency', 'SUM').upper()
+        payment_method = request.query_params.get('payment_method')
 
         now = timezone.now()
         if period == 'day':
@@ -124,6 +144,9 @@ class ReportView(APIView):
             transactions = Transaction.objects.filter(
                 user=request.user
             ).order_by('date')
+
+        if payment_method:
+            transactions = transactions.filter(payment_method=payment_method)
 
         pdf_buf = generate_pdf(transactions, period, currency)
 
