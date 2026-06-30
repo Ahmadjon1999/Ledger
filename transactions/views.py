@@ -46,7 +46,7 @@ class TransactionViewSet(ModelViewSet):
         if payment_method:
             queryset = queryset.filter(payment_method=payment_method)
 
-        return queryset
+        return queryset.order_by('-date')
 
 
 
