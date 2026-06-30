@@ -14,6 +14,11 @@ urlpatterns = router.urls + [
 
 
 
+
+
+# dbdb58d4-c483-449b-94ae-56932c473744
+# http://68.183.128.36:8000/transaction/report/
+
 # {
 #     "name": "Oziq-ovqat"
 # }
@@ -26,7 +31,7 @@ urlpatterns = router.urls + [
 #     "type": "expense" "income",
 #     "amount": 100,
 #     "currency": "USD",
-#     "category": "3a826814-d931-431d-b3a1-25c693d31a86",
+#     "category": "52880729-aeed-4304-beac-d8b461ef2b84",
 #     "description": "Kafe",
 #     "date": "2026-06-24T18:00:00"
 # }

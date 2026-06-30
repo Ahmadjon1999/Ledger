@@ -22,3 +22,6 @@ services:
 
 volumes:
   postgres_data:
+
+
+#    ssh root@68.183.128.36
