@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Hisob — Kirim Chiqim</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root{
+    --bg:#0B0D10;
+    --surface:#14171C;
+    --surface-2:#1B1F26;
+    --border:#262B33;
+    --text:#F3F4F6;
+    --text-dim:#8A8F98;
+    --mint:#34D399;
+    --mint-dim:#1B6B4E;
+    --coral:#FB7185;
+    --coral-dim:#7A2E3A;
+    --indigo:#6366F1;
+    --indigo-soft:#2A2A55;
+    --radius:14px;
+    --mono: 'SF Mono', 'Cascadia Code', Consolas, monospace;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    min-height:100vh;
+    overflow-x:hidden;
+  }
+  .app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;position:relative;}
+  .screen{display:none;flex:1;padding:24px 20px 100px;animation:fadeIn .25s ease;}
+  .screen.active{display:flex;flex-direction:column;}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+
+  /* Typography */
+  h1{font-size:26px;font-weight:700;letter-spacing:-0.02em;margin-bottom:4px;}
+  h2{font-size:20px;font-weight:700;letter-spacing:-0.01em;margin-bottom:18px;}
+  .eyebrow{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-dim);margin-bottom:8px;}
+  .sub{color:var(--text-dim);font-size:14px;margin-bottom:24px;}
+
+  /* Auth screens */
+  .auth-wrap{flex:1;display:flex;flex-direction:column;justify-content:center;}
+  .brand{display:flex;align-items:center;gap:10px;margin-bottom:40px;}
+  .brand-mark{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--mint),var(--indigo));display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;color:#0B0D10;}
+  .brand-name{font-weight:700;font-size:17px;letter-spacing:-0.01em;}
+
+  .field{margin-bottom:14px;}
+  .field label{display:block;font-size:12px;color:var(--text-dim);margin-bottom:6px;font-weight:600;}
+  input,select,textarea{
+    width:100%;padding:14px 16px;background:var(--surface);
+    border:1px solid var(--border);border-radius:var(--radius);
+    color:var(--text);font-size:15px;font-family:inherit;
+    transition:border-color .15s, background .15s;
+    appearance:none;-webkit-appearance:none;
+  }
+  select{
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1L6 6L11 1' stroke='%238A8F98' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 16px center;padding-right:40px;
+  }
+  input::placeholder{color:#5C616B;}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--indigo);background:var(--surface-2);}
+
+  .btn{
+    width:100%;padding:15px;border:none;border-radius:var(--radius);
+    font-size:15px;font-weight:700;cursor:pointer;letter-spacing:-0.01em;
+    transition:transform .12s ease, opacity .15s ease, background .15s ease;
+    font-family:inherit;
+  }
+  .btn:active{transform:scale(.98);}
+  .btn-primary{background:var(--text);color:#0B0D10;margin-top:6px;}
+  .btn-primary:hover{opacity:.92;}
+  .btn-ghost{background:transparent;color:var(--text-dim);margin-top:10px;}
+  .btn-ghost:hover{color:var(--text);}
+  .btn-mint{background:var(--mint);color:#06241A;}
+  .btn-coral{background:transparent;color:var(--coral);border:1px solid var(--coral-dim);}
+  .btn-block{margin-top:8px;}
+  .btn-row{display:flex;gap:10px;margin-top:6px;}
+  .btn-row .btn{flex:1;}
+
+  .otp-input{
+    text-align:center;font-family:var(--mono);font-size:24px;letter-spacing:.4em;
+    padding:16px;
+  }
+
+  /* Tab toggle for type */
+  .toggle{display:flex;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:4px;margin-bottom:14px;}
+  .toggle button{flex:1;padding:11px;border:none;background:transparent;border-radius:10px;color:var(--text-dim);font-weight:700;font-size:14px;cursor:pointer;font-family:inherit;transition:all .18s;}
+  .toggle button.active.income{background:var(--mint-dim);color:var(--mint);}
+  .toggle button.active.expense{background:var(--coral-dim);color:var(--coral);}
+
+  /* Header bar inside screens */
+  .topbar{display:flex;align-items:center;gap:14px;margin-bottom:22px;}
+  .back-btn{width:36px;height:36px;border-radius:10px;background:var(--surface);border:1px solid var(--border);color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;font-size:18px;}
+  .topbar h2{margin:0;}
+
+  /* Home / balance hero */
+  .balance-card{
+    background:linear-gradient(160deg,var(--surface-2) 0%, var(--surface) 100%);
+    border:1px solid var(--border);border-radius:20px;padding:26px 22px;margin-bottom:18px;
+    position:relative;overflow:hidden;
+  }
+  .balance-card::after{
+    content:'';position:absolute;top:-40%;right:-20%;width:200px;height:200px;
+    background:radial-gradient(circle,rgba(99,102,241,.16),transparent 70%);
+  }
+  .balance-label{font-size:12px;color:var(--text-dim);font-weight:600;letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px;}
+  .balance-amount{font-family:var(--mono);font-size:34px;font-weight:700;letter-spacing:-0.02em;margin-bottom:18px;}
+  .balance-row{display:flex;gap:20px;}
+  .balance-pill{display:flex;align-items:center;gap:8px;}
+  .dot{width:8px;height:8px;border-radius:50%;}
+  .dot.in{background:var(--mint);}
+  .dot.out{background:var(--coral);}
+  .pill-text{font-size:13px;color:var(--text-dim);}
+  .pill-amount{font-family:var(--mono);font-size:13px;font-weight:600;color:var(--text);}
+
+  .quick-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:22px;}
+  .qa{
+    background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+    padding:16px;text-align:left;cursor:pointer;color:var(--text);font-family:inherit;
+    display:flex;flex-direction:column;gap:8px;transition:border-color .15s, transform .12s;
+  }
+  .qa:active{transform:scale(.97);}
+  .qa-icon{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;}
+  .qa-icon.mint{background:var(--mint-dim);}
+  .qa-icon.indigo{background:var(--indigo-soft);}
+  .qa-title{font-size:13.5px;font-weight:700;}
+
+  .section-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+  .section-head h2{margin:0;font-size:16px;}
+  .link-btn{background:none;border:none;color:var(--indigo);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;}
+
+  /* Transaction list rows */
+  .tx-row{
+    display:flex;align-items:center;gap:12px;padding:14px;background:var(--surface);
+    border:1px solid var(--border);border-radius:var(--radius);margin-bottom:8px;
+    position:relative;
+  }
+  .tx-icon{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+  .tx-icon.in{background:var(--mint-dim);}
+  .tx-icon.out{background:var(--coral-dim);}
+  .tx-mid{flex:1;min-width:0;}
+  .tx-cat{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .tx-meta{font-size:12px;color:var(--text-dim);margin-top:2px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+  .tx-amt{font-family:var(--mono);font-size:14px;font-weight:700;flex-shrink:0;}
+  .tx-amt.in{color:var(--mint);}
+  .tx-amt.out{color:var(--coral);}
+
+  .pay-tag{
+    display:inline-flex;align-items:center;font-size:10.5px;font-weight:700;
+    padding:2px 7px;border-radius:5px;letter-spacing:.02em;line-height:1.5;
+  }
+  .pay-tag.card{background:var(--indigo-soft);color:#A5ACFF;}
+  .pay-tag.cash{background:#2A2620;color:#E0B97D;}
+
+  .tx-delete{
+    background:transparent;border:none;color:var(--text-dim);font-size:14px;
+    cursor:pointer;padding:6px;margin-left:4px;border-radius:8px;flex-shrink:0;
+    transition:color .15s, background .15s;
+  }
+  .tx-delete:hover{color:var(--coral);background:var(--coral-dim);}
+
+  .empty-state{text-align:center;padding:60px 20px;color:var(--text-dim);}
+  .empty-state .glyph{font-size:32px;margin-bottom:10px;opacity:.5;}
+  .empty-state p{font-size:14px;}
+
+  /* Stats */
+  .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px;}
+  .stat-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;}
+  .stat-box .lbl{font-size:11px;color:var(--text-dim);font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;}
+  .stat-box .val{font-family:var(--mono);font-size:18px;font-weight:700;}
+  .stat-box.in .val{color:var(--mint);}
+  .stat-box.out .val{color:var(--coral);}
+
+  .cat-bar-row{margin-bottom:10px;}
+  .cat-bar-top{display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;}
+  .cat-bar-top .name{color:var(--text);font-weight:600;}
+  .cat-bar-top .pct{color:var(--text-dim);font-family:var(--mono);}
+  .cat-bar-track{height:6px;background:var(--surface-2);border-radius:4px;overflow:hidden;}
+  .cat-bar-fill{height:100%;border-radius:4px;}
+  .cat-bar-fill.in{background:var(--mint);}
+  .cat-bar-fill.out{background:var(--coral);}
+
+  /* Bottom tab bar */
+  .tabbar{
+    position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;
+    background:rgba(11,13,16,.92);backdrop-filter:blur(16px);border-top:1px solid var(--border);
+    display:flex;padding:10px 16px calc(10px + env(safe-area-inset-bottom));z-index:50;
+  }
+  .tab-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:none;color:var(--text-dim);cursor:pointer;font-family:inherit;padding:6px;}
+  .tab-item.active{color:var(--text);}
+  .tab-icon{font-size:19px;}
+  .tab-label{font-size:10px;font-weight:600;}
+  .tab-fab{
+    width:46px;height:46px;border-radius:14px;background:var(--mint);color:#06241A;
+    display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;
+    margin-top:-14px;box-shadow:0 6px 18px rgba(52,211,153,.35);border:none;cursor:pointer;
+  }
+
+  .toast{
+    position:fixed;bottom:96px;left:50%;transform:translateX(-50%) translateY(20px);
+    background:var(--surface-2);border:1px solid var(--border);color:var(--text);
+    padding:13px 20px;border-radius:12px;font-size:13.5px;font-weight:600;
+    opacity:0;pointer-events:none;transition:all .25s ease;z-index:100;max-width:90%;
+    box-shadow:0 8px 24px rgba(0,0,0,.4);
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  .toast.err{border-color:var(--coral-dim);color:var(--coral);}
+  .toast.ok{border-color:var(--mint-dim);color:var(--mint);}
+
+  ::-webkit-scrollbar{width:0;}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- LOGIN -->
+  <div class="screen active" id="loginPage">
+    <div class="auth-wrap">
+      <div class="brand"><div class="brand-mark">H</div><div class="brand-name">Hisob</div></div>
+      <h1>Xush kelibsiz</h1>
+      <p class="sub">Hisobingizga kiring va moliyangizni boshqaring</p>
+      <div class="field"><label>Email</label><input type="email" id="loginEmail" placeholder="email@misol.com" autocomplete="email"></div>
+      <div class="field"><label>Parol</label><input type="password" id="loginPassword" placeholder="••••••••" autocomplete="current-password"></div>
+      <button class="btn btn-primary" onclick="login()">Kirish</button>
+      <button class="btn btn-ghost" onclick="showScreen('signupPage')">Hisobingiz yo'qmi? Ro'yxatdan o'ting</button>
+    </div>
+  </div>
+
+  <!-- SIGNUP -->
+  <div class="screen" id="signupPage">
+    <div class="auth-wrap">
+      <div class="brand"><div class="brand-mark">H</div><div class="brand-name">Hisob</div></div>
+      <h1>Hisob yarating</h1>
+      <p class="sub">30 soniyada boshlang</p>
+      <div class="field"><label>Email</label><input type="email" id="signupEmail" placeholder="email@misol.com"></div>
+      <div class="field"><label>Parol</label><input type="password" id="signupPassword" placeholder="Kamida 8 ta belgi"></div>
+      <button class="btn btn-primary" onclick="signup()">Davom etish</button>
+      <button class="btn btn-ghost" onclick="showScreen('loginPage')">Hisobingiz bormi? Kiring</button>
+    </div>
+  </div>
+
+  <!-- OTP -->
+  <div class="screen" id="otpPage">
+    <div class="auth-wrap">
+      <h1>Kodni kiriting</h1>
+      <p class="sub">Emailingizga 6 belgili tasdiqlash kodi yuborildi</p>
+      <input type="text" id="otpCode" class="otp-input" placeholder="000000" maxlength="6">
+      <button class="btn btn-primary" onclick="verifyOtp()">Tasdiqlash</button>
+    </div>
+  </div>
+
+  <!-- PROFILE SETUP -->
+  <div class="screen" id="profilePage">
+    <div class="auth-wrap">
+      <h1>Profilni to'ldiring</h1>
+      <p class="sub">Oxirgi qadam qoldi</p>
+      <div class="field"><label>Ism</label><input type="text" id="firstName" placeholder="Ism"></div>
+      <div class="field"><label>Familiya</label><input type="text" id="lastName" placeholder="Familiya"></div>
+      <div class="field"><label>Username</label><input type="text" id="username" placeholder="username"></div>
+      <button class="btn btn-primary" onclick="updateProfile()">Boshlash</button>
+    </div>
+  </div>
+
+  <!-- HOME -->
+  <div class="screen" id="mainPage">
+    <div class="eyebrow" id="greeting">Salom</div>
+    <h1 style="margin-bottom:20px;">Bosh sahifa</h1>
+
+    <div class="balance-card">
+      <div class="balance-label">Joriy balans</div>
+      <div class="balance-amount" id="balanceAmount">0 SUM</div>
+      <div class="balance-row">
+        <div class="balance-pill"><span class="dot in"></span><span class="pill-text">Kirim</span><span class="pill-amount" id="homeIncome">0</span></div>
+        <div class="balance-pill"><span class="dot out"></span><span class="pill-text">Chiqim</span><span class="pill-amount" id="homeExpense">0</span></div>
+      </div>
+    </div>
+
+    <div class="quick-actions">
+      <button class="qa" onclick="openAddTransaction('income')">
+        <div class="qa-icon mint">↓</div>
+        <div class="qa-title">Kirim qo'shish</div>
+      </button>
+      <button class="qa" onclick="openAddTransaction('expense')">
+        <div class="qa-icon indigo">↑</div>
+        <div class="qa-title">Chiqim qo'shish</div>
+      </button>
+    </div>
+
+    <div class="section-head">
+      <h2>So'nggi tranzaksiyalar</h2>
+      <button class="link-btn" onclick="showScreen('transactionsPage')">Barchasi</button>
+    </div>
+    <div id="recentList"></div>
+  </div>
+
+  <!-- ADD TRANSACTION -->
+  <div class="screen" id="addTransactionPage">
+    <div class="topbar"><button class="back-btn" onclick="showScreen('mainPage')">←</button><h2>Yangi tranzaksiya</h2></div>
+
+    <div class="toggle">
+      <button id="typeIncomeBtn" class="active income" onclick="setTransType('income')">Kirim</button>
+      <button id="typeExpenseBtn" onclick="setTransType('expense')">Chiqim</button>
+    </div>
+
+    <div class="field"><label>Summa</label><input type="number" id="transAmount" placeholder="0" inputmode="decimal"></div>
+    <div class="field"><label>Valyuta</label>
+      <select id="transCurrency">
+        <option value="SUM">SUM — So'm</option>
+        <option value="USD">USD — Dollar</option>
+        <option value="EUR">EUR — Euro</option>
+        <option value="RUB">RUB — Rubl</option>
+      </select>
+    </div>
+    <div class="field"><label>Kategoriya</label><select id="transCategory"></select></div>
+    <div class="field"><label>To'lov usuli</label>
+      <select id="transPaymentMethod">
+        <option value="cash">Naqd</option>
+        <option value="card">Karta</option>
+      </select>
+    </div>
+    <div class="field"><label>Sana</label><input type="date" id="transDate"></div>
+    <div class="field"><label>Izoh (ixtiyoriy)</label><input type="text" id="transDesc" placeholder="Masalan: oylik maosh"></div>
+
+    <button class="btn btn-mint btn-block" onclick="addTransaction()">Saqlash</button>
+    <button class="btn btn-ghost" onclick="showScreen('categoryPage')">+ Yangi kategoriya yaratish</button>
+  </div>
+
+  <!-- ADD CATEGORY -->
+  <div class="screen" id="categoryPage">
+    <div class="topbar"><button class="back-btn" onclick="showScreen('addTransactionPage')">←</button><h2>Kategoriya qo'shish</h2></div>
+    <div class="field"><label>Nomi</label><input type="text" id="categoryName" placeholder="Masalan: Transport"></div>
+    <button class="btn btn-mint btn-block" onclick="addCategory()">Saqlash</button>
+  </div>
+
+  <!-- TRANSACTIONS LIST -->
+  <div class="screen" id="transactionsPage">
+    <div class="topbar"><button class="back-btn" onclick="showScreen('mainPage')">←</button><h2>Tranzaksiyalar</h2></div>
+    <div id="transactionsList"></div>
+  </div>
+
+  <!-- STATISTICS -->
+  <div class="screen" id="statisticsPage">
+    <div class="topbar"><button class="back-btn" onclick="showScreen('mainPage')">←</button><h2>Statistika</h2></div>
+
+    <div class="field"><label>Davr</label>
+      <select id="statPeriod" onchange="loadStatistics()">
+        <option value="month">Shu oy</option>
+        <option value="week">Shu hafta</option>
+        <option value="day">Bugun</option>
+        <option value="year">Shu yil</option>
+        <option value="all">Hammasi</option>
+      </select>
+    </div>
+    <div class="field"><label>Valyuta</label>
+      <select id="statCurrency" onchange="loadStatistics()">
+        <option value="SUM">SUM</option>
+        <option value="USD">USD</option>
+        <option value="EUR">EUR</option>
+        <option value="RUB">RUB</option>
+      </select>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-box in"><div class="lbl">Kirim</div><div class="val" id="statIncome">0</div></div>
+      <div class="stat-box out"><div class="lbl">Chiqim</div><div class="val" id="statExpense">0</div></div>
+    </div>
+    <div class="balance-card" style="padding:18px 20px;margin-bottom:20px;">
+      <div class="balance-label">Balans</div>
+      <div class="balance-amount" id="statBalance" style="font-size:24px;">0</div>
+    </div>
+
+    <div id="statIncomeCats"></div>
+    <div id="statExpenseCats"></div>
+
+    <button class="btn btn-primary btn-block" onclick="downloadReport()" style="margin-top:10px;">PDF hisobotni yuklab olish</button>
+  </div>
+
+  <!-- TAB BAR -->
+  <div class="tabbar" id="tabbar" style="display:none;">
+    <button class="tab-item" data-tab="mainPage" onclick="showScreen('mainPage')">
+      <span class="tab-icon">⌂</span><span class="tab-label">Bosh sahifa</span>
+    </button>
+    <button class="tab-item" data-tab="transactionsPage" onclick="showScreen('transactionsPage')">
+      <span class="tab-icon">≡</span><span class="tab-label">Tarix</span>
+    </button>
+    <button class="tab-fab" onclick="openAddTransaction('expense')">+</button>
+    <button class="tab-item" data-tab="statisticsPage" onclick="showScreen('statisticsPage')">
+      <span class="tab-icon">◔</span><span class="tab-label">Statistika</span>
+    </button>
+    <button class="tab-item" onclick="logout()">
+      <span class="tab-icon">⏻</span><span class="tab-label">Chiqish</span>
+    </button>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+const API = "https://womankind-cache-unenvied.ngrok-free.dev";
+let token = localStorage.getItem("access_token");
+let userId = localStorage.getItem("user_id");
+let categoriesCache = [];
+let currentTransType = "income";
+
+function showToast(msg, type){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (type ? ' ' + type : '');
+  setTimeout(()=> t.classList.remove('show'), 2600);
+}
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  const tabbar = document.getElementById('tabbar');
+  const authScreens = ['loginPage','signupPage','otpPage','profilePage'];
+  tabbar.style.display = authScreens.includes(id) ? 'none' : 'flex';
+  document.querySelectorAll('.tab-item').forEach(t => t.classList.toggle('active', t.dataset.tab === id));
+  if(id === 'transactionsPage') loadTransactions();
+  if(id === 'statisticsPage') loadStatistics();
+  if(id === 'addTransactionPage'){
+    document.getElementById('transDate').value = new Date().toISOString().slice(0,10);
+  }
+  window.scrollTo(0,0);
+}
+
+function openAddTransaction(type){
+  setTransType(type);
+  showScreen('addTransactionPage');
+}
+
+function setTransType(type){
+  currentTransType = type;
+  document.getElementById('typeIncomeBtn').classList.toggle('active', type === 'income');
+  document.getElementById('typeIncomeBtn').classList.toggle('income', type === 'income');
+  document.getElementById('typeExpenseBtn').classList.toggle('active', type === 'expense');
+  document.getElementById('typeExpenseBtn').classList.toggle('expense', type === 'expense');
+}
+
+if (token) {
+  showScreen('mainPage');
+  loadHome();
+  loadCategories();
+}
+
+async function api(path, opts={}){
+  const headers = {'Content-Type':'application/json', ...(opts.headers||{})};
+  if(token) headers['Authorization'] = `Bearer ${token}`;
+  const res = await fetch(`${API}${path}`, {...opts, headers});
+  let data = null;
+  try{ data = await res.json(); }catch(e){}
+  return {ok: res.ok, status: res.status, data, raw: res};
+}
+
+async function signup() {
+  const email = document.getElementById('signupEmail').value;
+  const password = document.getElementById('signupPassword').value;
+  const {ok, data} = await api('/user/signup/', {method:'POST', body: JSON.stringify({email, password})});
+  if (ok) {
+    userId = data.user_id;
+    localStorage.setItem('user_id', userId);
+    showScreen('otpPage');
+    showToast('Emailingizga kod yuborildi', 'ok');
+  } else {
+    showToast(firstError(data), 'err');
+  }
+}
+
+async function verifyOtp() {
+  const code = document.getElementById('otpCode').value;
+  const {ok, data} = await api('/user/code-verify/', {method:'POST', body: JSON.stringify({user_id: userId, code})});
+  if (ok) {
+    token = data.token.access;
+    localStorage.setItem('access_token', token);
+    localStorage.setItem('refresh_token', data.token.refresh);
+    showScreen('profilePage');
+  } else {
+    showToast(firstError(data), 'err');
+  }
+}
+
+async function updateProfile() {
+  const {ok, data} = await api('/user/update-info/', {
+    method:'PUT',
+    body: JSON.stringify({
+      first_name: document.getElementById('firstName').value,
+      last_name: document.getElementById('lastName').value,
+      username: document.getElementById('username').value,
+    })
+  });
+  if (ok) {
+    token = data.token.access;
+    localStorage.setItem('access_token', token);
+    showScreen('mainPage');
+    loadHome();
+    loadCategories();
+  } else {
+    showToast(firstError(data), 'err');
+  }
+}
+
+async function login() {
+  const {ok, data} = await api('/user/login/', {
+    method:'POST',
+    body: JSON.stringify({
+      login: document.getElementById('loginEmail').value,
+      password: document.getElementById('loginPassword').value
+    })
+  });
+  if (ok) {
+    token = data.token.access;
+    localStorage.setItem('access_token', token);
+    localStorage.setItem('refresh_token', data.token.refresh);
+    showScreen('mainPage');
+    loadHome();
+    loadCategories();
+  } else {
+    showToast(firstError(data), 'err');
+  }
+}
+
+async function logout() {
+  const refresh = localStorage.getItem('refresh_token');
+  await api('/user/logout/', {method:'POST', body: JSON.stringify({refresh})});
+  localStorage.clear();
+  token = null;
+  showScreen('loginPage');
+}
+
+function firstError(data){
+  if(!data) return 'Xatolik yuz berdi';
+  if(typeof data === 'string') return data;
+  const firstKey = Object.keys(data)[0];
+  const val = data[firstKey];
+  return Array.isArray(val) ? val[0] : (val?.message || JSON.stringify(data));
+}
+
+function fmt(n){
+  const num = Number(n);
+  return num.toLocaleString('en-US');
+}
+
+async function loadHome(){
+  const {ok, data} = await api('/transaction/statistics/');
+  if(ok){
+    document.getElementById('balanceAmount').textContent = `${fmt(data.balance)} ${data.currency}`;
+    document.getElementById('homeIncome').textContent = fmt(data.income);
+    document.getElementById('homeExpense').textContent = fmt(data.expense);
+  }
+  const tx = await api('/transaction/transactions/');
+  if(tx.ok){
+    const list = (tx.data.results || tx.data).slice(0,5);
+    renderTxList(list, 'recentList', true);
+  }
+}
+
+async function loadCategories() {
+  const {ok, data} = await api('/transaction/categories/');
+  if (ok) {
+    categoriesCache = data.results || data;
+    const select = document.getElementById('transCategory');
+    select.innerHTML = categoriesCache.length
+      ? categoriesCache.map(c => `<option value="${c.id}">${c.name}</option>`).join('')
+      : `<option value="">Avval kategoriya yarating</option>`;
+  }
+}
+
+async function addCategory() {
+  const name = document.getElementById('categoryName').value.trim();
+  if(!name){ showToast('Nomini kiriting', 'err'); return; }
+  const {ok, data} = await api('/transaction/categories/', {method:'POST', body: JSON.stringify({name})});
+  if (ok) {
+    showToast('Kategoriya qo\'shildi', 'ok');
+    document.getElementById('categoryName').value = '';
+    await loadCategories();
+    showScreen('addTransactionPage');
+  } else {
+    showToast(firstError(data), 'err');
+  }
+}
+
+async function addTransaction() {
+  const amount = document.getElementById('transAmount').value;
+  const category = document.getElementById('transCategory').value;
+  if(!amount){ showToast('Summani kiriting', 'err'); return; }
+  if(!category){ showToast('Kategoriya tanlang', 'err'); return; }
+
+  const payload = {
+    type: currentTransType,
+    amount: amount,
+    currency: document.getElementById('transCurrency').value,
+    payment_method: document.getElementById('transPaymentMethod').value,
+    category: category,
+    description: document.getElementById('transDesc').value,
+  };
+  const dateVal = document.getElementById('transDate').value;
+  if(dateVal) payload.date = dateVal;
+
+  const {ok, data} = await api('/transaction/transactions/', {method:'POST', body: JSON.stringify(payload)});
+  if (ok) {
+    showToast('Saqlandi', 'ok');
+    document.getElementById('transAmount').value = '';
+    document.getElementById('transDesc').value = '';
+    showScreen('mainPage');
+    loadHome();
+  } else {
+    showToast(firstError(data), 'err');
+  }
+}
+
+function categoryName(id){
+  const c = categoriesCache.find(c => c.id === id);
+  return c ? c.name : (typeof id === 'string' ? id : 'Kategoriya');
+}
+
+function renderTxList(list, targetId, compact){
+  const el = document.getElementById(targetId);
+  if(!list.length){
+    el.innerHTML = `<div class="empty-state"><div class="glyph">○</div><p>Hali tranzaksiya yo'q</p></div>`;
+    return;
+  }
+  el.innerHTML = list.map(t => {
+    const isIn = t.type === 'income';
+    const catName = typeof t.category === 'object' ? t.category.name : categoryName(t.category);
+    const isCard = t.payment_method === 'card';
+    const payTag = `<span class="pay-tag ${isCard?'card':'cash'}">${isCard?'Karta':'Naqd'}</span>`;
+    return `
+      <div class="tx-row">
+        <div class="tx-icon ${isIn?'in':'out'}">${isIn?'↓':'↑'}</div>
+        <div class="tx-mid">
+          <div class="tx-cat">${catName || (isIn?'Kirim':'Chiqim')}</div>
+          <div class="tx-meta">${(t.date||'').slice(0,10)} ${payTag}${t.description ? ' · ' + t.description : ''}</div>
+        </div>
+        <div class="tx-amt ${isIn?'in':'out'}">${isIn?'+':'−'}${fmt(t.amount)} ${t.currency}</div>
+        ${compact ? '' : `<button class="tx-delete" onclick="deleteTransaction('${t.id}')" aria-label="O'chirish">✕</button>`}
+      </div>`;
+  }).join('');
+}
+
+async function loadTransactions() {
+  const {ok, data} = await api('/transaction/transactions/');
+  if(ok){
+    renderTxList(data.results || data, 'transactionsList');
+  }
+}
+
+async function deleteTransaction(id) {
+  if(!confirm("Bu tranzaksiyani o'chirmoqchimisiz?")) return;
+  const {ok, data} = await api(`/transaction/transactions/${id}/`, {method:'DELETE'});
+  if (ok || data === null) {
+    showToast("O'chirildi", 'ok');
+    loadTransactions();
+    loadHome();
+  } else {
+    showToast(firstError(data), 'err');
+  }
+}
+
+async function loadStatistics() {
+  const period = document.getElementById('statPeriod').value;
+  const currency = document.getElementById('statCurrency').value;
+  const {ok, data} = await api(`/transaction/statistics/?period=${period}&currency=${currency}`);
+  if (ok) {
+    document.getElementById('statIncome').textContent = `${fmt(data.income)} ${data.currency}`;
+    document.getElementById('statExpense').textContent = `${fmt(data.expense)} ${data.currency}`;
+    document.getElementById('statBalance').textContent = `${fmt(data.balance)} ${data.currency}`;
+    document.getElementById('statIncomeCats').innerHTML = renderCatBars(data.income_by_category, 'in', 'Kirim taqsimoti');
+    document.getElementById('statExpenseCats').innerHTML = renderCatBars(data.expense_by_category, 'out', 'Chiqim taqsimoti');
+  }
+}
+
+function renderCatBars(obj, cls, title){
+  const entries = Object.entries(obj || {});
+  if(!entries.length) return '';
+  const rows = entries.map(([name, pct]) => `
+    <div class="cat-bar-row">
+      <div class="cat-bar-top"><span class="name">${name}</span><span class="pct">${pct}</span></div>
+      <div class="cat-bar-track"><div class="cat-bar-fill ${cls}" style="width:${pct}"></div></div>
+    </div>`).join('');
+  return `<div class="section-head"><h2>${title}</h2></div>${rows}`;
+}
+
+async function downloadReport() {
+  const period = document.getElementById('statPeriod').value;
+  const currency = document.getElementById('statCurrency').value;
+  showToast('Hisobot tayyorlanmoqda…');
+  const res = await fetch(`${API}/transaction/report/?period=${period}&currency=${currency}`, {
+    headers: {'Authorization': `Bearer ${token}`}
+  });
+  if(!res.ok){ showToast('Hisobotni olishda xatolik', 'err'); return; }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  if (window.Telegram && window.Telegram.WebApp) {
+    window.Telegram.WebApp.openLink(url);
+  } else {
+    window.open(url, '_blank');
+  }
+  showToast('Ochildi', 'ok');
+}
+
+if (window.Telegram && window.Telegram.WebApp) {
+  try { window.Telegram.WebApp.expand(); } catch(e){}
+}
+</script>
+</body>
+</html>
+
