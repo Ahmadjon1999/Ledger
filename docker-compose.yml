@@ -7,9 +7,24 @@ services:
       - .env
     depends_on:
       - db
+      - redis
     command: >
       sh -c "python manage.py collectstatic --noinput &&
              gunicorn --workers 1 --max-requests 50 --max-requests-jitter 10 config.wsgi:application --bind 0.0.0.0:8000"
+
+  celery:
+    build: .
+    command: celery -A config worker --loglevel=info
+    env_file:
+      - .env
+    depends_on:
+      - redis
+      - db
+
+  redis:
+    image: redis:alpine
+    ports:
+      - "6379:6379"
 
   db:
     image: postgres:15
@@ -22,6 +37,4 @@ services:
 
 volumes:
   postgres_data:
-
-
 #    ssh root@68.183.128.36

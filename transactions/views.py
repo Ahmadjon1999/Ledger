@@ -1,3 +1,5 @@
+import os
+
 from rest_framework.viewsets import ModelViewSet
 from rest_framework.views import APIView
 from rest_framework.permissions import IsAuthenticated
@@ -9,6 +11,8 @@ from rest_framework.response import Response
 from django.http import FileResponse
 from .reports import generate_pdf
 from rest_framework import status
+import tempfile
+from users.tasks import send_pdf_to_telegram
 
 from .models import Category, Transaction
 from .serializers import CategorySerializer, TransactionSerializer
@@ -135,24 +139,25 @@ class ReportView(APIView):
         else:
             start_date = now - timedelta(days=30)
 
+        transactions = Transaction.objects.filter(user=request.user)
         if start_date:
-            transactions = Transaction.objects.filter(
-                user=request.user,
-                date__gte=start_date
-            ).order_by('date')
-        else:
-            transactions = Transaction.objects.filter(
-                user=request.user
-            ).order_by('date')
-
+            transactions = transactions.filter(date__gte=start_date)
         if payment_method:
             transactions = transactions.filter(payment_method=payment_method)
+        transactions = transactions.order_by('date')
 
         pdf_buf = generate_pdf(transactions, period, currency)
 
-        return FileResponse(
-            pdf_buf,
-            as_attachment=True,
-            filename=f"hisobot_{period}.pdf",
-            content_type='application/pdf'
-        )
+        # Vaqtinchalik faylga saqlash
+        with tempfile.NamedTemporaryFile(delete=False, suffix='.pdf') as tmp:
+            tmp.write(pdf_buf.getvalue())
+            tmp_path = tmp.name
+
+        # Foydalanuvchining Telegram ID sini user modelidan olamiz (agar sizda shunday maydon bo'lsa)
+        chat_id = getattr(request.user, 'telegram_id', None)
+
+        if chat_id:
+            send_pdf_to_telegram.delay(chat_id, tmp_path, f"Sizning {period} uchun hisobotingiz")
+            return Response({"message": "Hisobot Telegram botingizga yuborilmoqda!"}, status=status.HTTP_200_OK)
+        else:
+            return Response({"error": "Telegram ID topilmadi!"}, status=status.HTTP_400_BAD_REQUEST)

@@ -30,6 +30,7 @@ class CustomUser(AbstractUser, BaseColumns):
 
     auth_status = models.CharField(max_length=6, choices=AuthStatus.choices, default=AuthStatus.NEW)
 
+
     def __str__(self):
         return self.username
 
@@ -104,3 +105,14 @@ class CodeVerify(BaseColumns):
     def is_expired(self):
         expiry_time = self.created_at + timedelta(minutes=Time_for_email)
         return now() > expiry_time
+
+
+
+
+class TelegramUser(BaseColumns):
+    telegram_id = models.BigIntegerField(unique=True)
+    first_name = models.CharField(max_length=255, null=True, blank=True)
+    username = models.CharField(max_length=255, null=True, blank=True)
+
+    def __str__(self):
+        return f"{self.first_name} ({self.telegram_id})"

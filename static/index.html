@@ -376,7 +376,7 @@
     <div id="statIncomeCats"></div>
     <div id="statExpenseCats"></div>
 
-    <button class="btn btn-primary btn-block" onclick="downloadReport()" style="margin-top:10px;">PDF hisobotni yuklab olish</button>
+    <button class="btn btn-primary btn-block" onclick="downloadReport()" style="margin-top:10px;">PDF hisobotni yuborish</button>
   </div>
 
   <!-- TAB BAR -->
@@ -687,19 +687,13 @@ function renderCatBars(obj, cls, title){
 async function downloadReport() {
   const period = document.getElementById('statPeriod').value;
   const currency = document.getElementById('statCurrency').value;
-  showToast('Hisobot tayyorlanmoqda…');
-  const res = await fetch(`${API}/transaction/report/?period=${period}&currency=${currency}`, {
-    headers: {'Authorization': `Bearer ${token}`}
-  });
-  if(!res.ok){ showToast('Hisobotni olishda xatolik', 'err'); return; }
-  const blob = await res.blob();
-  const url = URL.createObjectURL(blob);
-  if (window.Telegram && window.Telegram.WebApp) {
-    window.Telegram.WebApp.openLink(url);
+
+  const {ok, data} = await api(`/transaction/report/?period=${period}&currency=${currency}`);
+  if(ok){
+    showToast(data.message || 'Hisobot Telegram botingizga yuborilmoqda...', 'ok');
   } else {
-    window.open(url, '_blank');
+    showToast('Xatolik yuz berdi', 'err');
   }
-  showToast('Ochildi', 'ok');
 }
 
 if (window.Telegram && window.Telegram.WebApp) {
@@ -708,4 +702,3 @@ if (window.Telegram && window.Telegram.WebApp) {
 </script>
 </body>
 </html>
-
