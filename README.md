@@ -1,19 +1,21 @@
 # Kirim-Chiqim API
 
-Django Rest Framework yordamida yozilgan JWT autentifikatsiyali Kirim-Chiqim boshqaruv tizimi.
+Django Rest Framework yordamida yozilgan JWT autentifikatsiyali Kirim-Chiqim boshqaruv tizimi. Celery va Redis yordamida PDF hisobotlar fon rejimida yaratiladi va foydalanuvchining Telegram botiga avtomatik yuboriladi.
 
 ## Texnologiyalar
 
 - Python 3.12
 - Django + Django REST Framework
 - SimpleJWT (autentifikatsiya)
-- SQLite (development)
-- Matplotlib + ReportLab (PDF hisobot)
+- Celery + Redis (fon rejimidagi vazifalar)
+- Aiogram 3.12 (Telegram bot orqali hisobot yuborish)
+- SQLite (development) / PostgreSQL (production, Docker)
+- Matplotlib + ReportLab (PDF hisobot va grafiklar)
 - drf-spectacular (Swagger)
 
 ---
 
-## O'rnatish bosqichlari
+## O'rnatish bosqichlari (lokal, Docker'siz)
 
 ### 1. Reponi clone qiling
 ```bash
@@ -40,6 +42,9 @@ ALLOWED_HOSTS=127.0.0.1,localhost
 EMAIL_HOST_USER=email@gmail.com
 EMAIL_HOST_PASSWORD=app-password
 OTP_EXPIRY_MINUTES=2
+
+CELERY_BROKER_URL=redis://127.0.0.1:6379/0
+CELERY_RESULT_BACKEND=redis://127.0.0.1:6379/0
 ```
 
 ### 5. Migratsiya
@@ -52,12 +57,23 @@ python manage.py migrate
 python manage.py createsuperuser
 ```
 
-### 7. Serverni ishga tushiring
+### 7. Redis'ni ishga tushiring
+Redis lokal kompyuterda o'rnatilgan yoki Docker orqali ishga tushirilgan bo'lishi kerak:
+```bash
+docker run -d -p 6379:6379 redis:alpine
+```
+
+### 8. Serverni ishga tushiring
 ```bash
 python manage.py runserver
 ```
 
-### 8. Swagger
+### 9. Celery Worker'ni ishga tushiring (alohida terminalda)
+```bash
+celery -A config worker -l info
+```
+
+### 10. Swagger
 ```
 http://127.0.0.1:8000/api/docs/
 ```
@@ -277,16 +293,30 @@ Response:
 
 ---
 
-### PDF Hisobot
+### PDF Hisobot (Celery orqali fon rejimida, Telegram botga yuboriladi)
 
 | URL | Method | Tavsif | Token |
 |-----|--------|--------|-------|
-| `/transaction/report/` | GET | PDF hisobot yuklab olish | Ha |
+| `/transaction/report/` | GET | PDF hisobotni Telegram botga yuborishni boshlash | Ha |
 
 ```
 GET /transaction/report/                        — oylik, SUM
 GET /transaction/report/?period=week            — haftalik
 GET /transaction/report/?period=all&currency=USD
+```
+
+**Eslatma:** Bu endpoint endi PDF faylni to'g'ridan-to'g'ri **yuklab bermaydi**. Buning o'rniga:
+
+1. So'rov yuborilganda, Django view Celery vazifasini navbatga qo'shadi (`.delay()`) va foydalanuvchiga darhol javob qaytaradi (masalan `"Hisobot tayyorlanmoqda, tez orada Telegram botga yuboriladi"`).
+2. Celery worker fon rejimida ishlaydi: statistikani hisoblab, Matplotlib orqali grafik va doira diagrammalarni chizadi, ReportLab bilan PDF hisobotni yig'adi.
+3. Tayyor PDF fayl foydalanuvchining Telegram bot chatiga **Aiogram 3.12** orqali (Bot API yordamida) **avtomatik yuboriladi**.
+
+Response (darhol qaytadigan javob):
+```json
+{
+    "message": "Hisobot tayyorlanmoqda, tez orada Telegram botga yuboriladi",
+    "task_id": "celery-task-uuid"
+}
 ```
 
 PDF ichida:
@@ -321,11 +351,38 @@ PDF ichida:
 
 ### 2. Kutubxonalar
 ```bash
-pip install gunicorn psycopg2-binary
+pip install gunicorn psycopg2-binary celery redis aiogram
 pip freeze > requirements.txt
 ```
 
-### 3. Dockerfile
+### 3. `config/celery.py`
+```python
+import os
+from celery import Celery
+
+os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings')
+
+app = Celery('config')
+app.config_from_object('django.conf:settings', namespace='CELERY')
+app.autodiscover_tasks()
+```
+
+### 4. `config/__init__.py`
+```python
+from .celery import app as celery_app
+
+__all__ = ('celery_app',)
+```
+
+### 5. `settings.py`ga qo'shimcha sozlamalar
+```python
+CELERY_BROKER_URL = os.environ.get('CELERY_BROKER_URL')
+CELERY_RESULT_BACKEND = os.environ.get('CELERY_RESULT_BACKEND')
+CELERY_ACCEPT_CONTENT = ['json']
+CELERY_TASK_SERIALIZER = 'json'
+```
+
+### 6. Dockerfile
 ```dockerfile
 FROM python:3.12-slim
 
@@ -342,7 +399,7 @@ EXPOSE 8000
 CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000"]
 ```
 
-### 4. .dockerignore
+### 7. .dockerignore
 ```
 .venv/
 __pycache__/
@@ -353,7 +410,7 @@ media/*
 !media/.gitkeep
 ```
 
-### 5. docker-compose.yml
+### 8. docker-compose.yml
 ```yaml
 version: '3.8'
 
@@ -366,6 +423,7 @@ services:
       - .env
     depends_on:
       - db
+      - redis
 
   db:
     image: postgres:15
@@ -376,11 +434,25 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
 
+  redis:
+    image: redis:alpine
+    ports:
+      - "6379:6379"
+
+  celery:
+    build: .
+    command: celery -A config worker -l info
+    env_file:
+      - .env
+    depends_on:
+      - web
+      - redis
+
 volumes:
   postgres_data:
 ```
 
-### 6. .env (Docker uchun)
+### 9. .env (Docker uchun)
 ```
 SECRET_KEY=your-secret-key
 DEBUG=False
@@ -390,16 +462,21 @@ DATABASE_URL=postgres://postgres:mypassword@db:5432/mydb
 
 EMAIL_HOST_USER=email@gmail.com
 EMAIL_HOST_PASSWORD=app-password
+
+CELERY_BROKER_URL=redis://redis:6379/0
+CELERY_RESULT_BACKEND=redis://redis:6379/0
+
+TELEGRAM_BOT_TOKEN=your-bot-token   # Aiogram orqali botni ishga tushirish uchun
 ```
 
-### 7. Ishga tushirish
+### 10. Ishga tushirish
 ```bash
-docker-compose up --build
+docker-compose up --build -d
 docker-compose exec web python manage.py migrate
 docker-compose exec web python manage.py createsuperuser
 ```
 
-### 8. Ubuntu serverda
+### 11. Ubuntu serverda
 ```bash
 sudo apt install docker.io docker-compose
 git clone <link>
@@ -408,5 +485,13 @@ docker-compose up --build -d
 docker-compose exec web python manage.py migrate
 ```
 
-# Postman uchun link
+### 12. Loglarni tekshirish (debugging uchun)
+```bash
+docker-compose logs -f celery      # Celery worker loglari
+docker-compose logs -f web         # Django/Gunicorn loglari
+```
+
+---
+
+## Postman uchun link
 https://documenter.getpostman.com/view/54877773/2sBXwyG6wk
