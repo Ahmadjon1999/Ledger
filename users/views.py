@@ -5,7 +5,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.exceptions import TokenError
 
-from .models import CustomUser
+from .models import CustomUser, TelegramUser
 from .permissions import IsVerified, IsDone
 from .serializers import (SignUpSerializer, VerifyEmailSerializer,
                           UpdateProfileSerializer, EditProfileSerializer, LoginSerializer)
@@ -51,10 +51,19 @@ class UpdateProfile(APIView):
         serializer = UpdateProfileSerializer(instance=request.user, data=request.data)
         if serializer.is_valid():
             serializer.save()
+
+            # Telegram ID ni bog'lash
+            telegram_id = request.data.get("telegram_id")
+            if telegram_id:
+                tg_user = TelegramUser.objects.filter(telegram_id=telegram_id).first()
+                if tg_user:
+                    request.user.telegram_account = tg_user
+                    request.user.save()
+
             return Response({
-                "message":"Malumotlar o'zgartirildi",
-                "data":serializer.data,
-                "token":request.user.token()
+                "message": "Malumotlar o'zgartirildi",
+                "data": serializer.data,
+                "token": request.user.token()
             }, status=status.HTTP_200_OK)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 

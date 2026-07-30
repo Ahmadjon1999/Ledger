@@ -1,10 +1,16 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.models import Group
-from .models import CustomUser, CodeVerify
+from .models import CustomUser, CodeVerify, TelegramUser
 
 
 admin.site.unregister(Group)
+
+@admin.register(TelegramUser)
+class TelegramUserAdmin(admin.ModelAdmin):
+    list_display = ['telegram_id', 'first_name', 'username']
+    search_fields = ['telegram_id', 'first_name', 'username']
+    ordering = ['-telegram_id']
 
 
 @admin.register(CustomUser)
@@ -14,7 +20,7 @@ class CustomUserAdmin(UserAdmin):
     search_fields = ('username', 'email')
 
     fieldsets = UserAdmin.fieldsets + (
-        ('Qo\'shimcha', {'fields': ('auth_status',)}),
+        ('Qo\'shimcha', {'fields': ('auth_status', 'telegram_account')}),
     )
 
     add_fieldsets = (

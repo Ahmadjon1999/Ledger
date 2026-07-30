@@ -76,21 +76,32 @@ class UpdateProfileSerializer(serializers.ModelSerializer):
     first_name = serializers.CharField(required=True)
     last_name = serializers.CharField(required=True)
     username = serializers.CharField(required=False)
+    telegram_id = serializers.IntegerField(required=False, write_only=True)  # yangi qator
 
     class Meta:
         model = CustomUser
-        fields = ['first_name', 'last_name', 'username']
+        fields = ['first_name', 'last_name', 'username', 'telegram_id']
 
     def validate_username(self, value):
-        if CustomUser.objects.filter(username=value).exists():
+        if CustomUser.objects.filter(username=value).exclude(id=self.instance.id).exists():
             raise serializers.ValidationError("Bu username band")
         return value
 
     def update(self, instance, validated_data):
+        telegram_id = validated_data.pop('telegram_id', None)  # olib tashlaymiz
+
         instance.first_name = validated_data.get('first_name', instance.first_name)
         instance.last_name = validated_data.get('last_name', instance.last_name)
         instance.username = validated_data.get('username', instance.username)
         instance.auth_status = CustomUser.AuthStatus.DONE
+
+        # Telegram ID ni bog'lash
+        if telegram_id:
+            from users.models import TelegramUser
+            tg_user = TelegramUser.objects.filter(telegram_id=telegram_id).first()
+            if tg_user:
+                instance.telegram_account = tg_user
+
         instance.save()
         return instance
 

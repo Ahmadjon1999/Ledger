@@ -21,6 +21,15 @@ services:
       - redis
       - db
 
+  bot:
+    build: .
+    command: python telegram_bot/main.py
+    env_file:
+      - .env
+    depends_on:
+      - db
+      - redis
+
   redis:
     image: redis:alpine
     ports:
@@ -37,4 +46,3 @@ services:
 
 volumes:
   postgres_data:
-#    ssh root@68.183.128.36

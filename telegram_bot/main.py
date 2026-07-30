@@ -18,7 +18,7 @@ os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings')
 django = sys.modules['django']
 django.setup()
 
-from users.models import TelegramUser
+from users.models import TelegramUser, CustomUser
 
 TOKEN = env.str('BOT_TOKEN')
 WEB_APP_URL = env.str('WEB_APP_URL', 'https://maxsulot.uz')
@@ -45,6 +45,21 @@ async def cmd_start(message: types.Message):
             "username": message.from_user.username
         }
     )
+
+    # CustomUser ni yaratib, TelegramUser bilan bog'laymiz
+    user, user_created = await sync_to_async(CustomUser.objects.get_or_create)(
+        username=f"tg_{message.from_user.id}",
+        defaults={
+            "first_name": message.from_user.first_name or "",
+            "telegram_account": tg_user,
+            "auth_status": CustomUser.AuthStatus.DONE
+        }
+    )
+
+    # Agar user allaqachon mavjud bo'lsa va telegram_account bog'lanmagan bo'lsa
+    if not user_created and not user.telegram_account:
+        user.telegram_account = tg_user
+        await sync_to_async(user.save)()
 
     if created:
         await message.answer("Xush kelibsiz! Siz muvaffaqiyatli ro'yxatdan o'tdingiz.", reply_markup=web_app_keyboard)

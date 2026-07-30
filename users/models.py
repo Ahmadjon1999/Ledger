@@ -20,6 +20,15 @@ class BaseColumns(models.Model):
         abstract = True
 
 
+class TelegramUser(BaseColumns):
+    telegram_id = models.BigIntegerField(unique=True)
+    first_name = models.CharField(max_length=255, null=True, blank=True)
+    username = models.CharField(max_length=255, null=True, blank=True)
+
+    def __str__(self):
+        return f"{self.username} ({self.telegram_id})"
+
+
 
 class CustomUser(AbstractUser, BaseColumns):
     class AuthStatus(models.TextChoices):
@@ -29,7 +38,7 @@ class CustomUser(AbstractUser, BaseColumns):
 
 
     auth_status = models.CharField(max_length=6, choices=AuthStatus.choices, default=AuthStatus.NEW)
-
+    telegram_account = models.ForeignKey(to='TelegramUser', on_delete=models.SET_NULL, null=True, blank=True, related_name='app_user')
 
     def __str__(self):
         return self.username
@@ -78,7 +87,7 @@ class CustomUser(AbstractUser, BaseColumns):
 
 
     def save(self, *args, **kwargs):
-        if not self.pk:
+        if self._state.adding:
             self.username_check()
             self.email_check()
             self.password_hashing()
@@ -109,10 +118,4 @@ class CodeVerify(BaseColumns):
 
 
 
-class TelegramUser(BaseColumns):
-    telegram_id = models.BigIntegerField(unique=True)
-    first_name = models.CharField(max_length=255, null=True, blank=True)
-    username = models.CharField(max_length=255, null=True, blank=True)
 
-    def __str__(self):
-        return f"{self.first_name} ({self.telegram_id})"

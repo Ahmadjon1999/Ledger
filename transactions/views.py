@@ -1,4 +1,5 @@
 import os
+import base64
 
 from rest_framework.viewsets import ModelViewSet
 from rest_framework.views import APIView
@@ -13,6 +14,7 @@ from .reports import generate_pdf
 from rest_framework import status
 import tempfile
 from users.tasks import send_pdf_to_telegram
+
 
 from .models import Category, Transaction
 from .serializers import CategorySerializer, TransactionSerializer
@@ -146,18 +148,16 @@ class ReportView(APIView):
             transactions = transactions.filter(payment_method=payment_method)
         transactions = transactions.order_by('date')
 
+
+
         pdf_buf = generate_pdf(transactions, period, currency)
+        pdf_b64 = base64.b64encode(pdf_buf.getvalue()).decode('utf-8')
 
-        # Vaqtinchalik faylga saqlash
-        with tempfile.NamedTemporaryFile(delete=False, suffix='.pdf') as tmp:
-            tmp.write(pdf_buf.getvalue())
-            tmp_path = tmp.name
-
-        # Foydalanuvchining Telegram ID sini user modelidan olamiz (agar sizda shunday maydon bo'lsa)
-        chat_id = getattr(request.user, 'telegram_id', None)
+        # Foydalanuvchining Telegram ID sini user modelidan olamiz
+        chat_id = request.user.telegram_account.telegram_id if request.user.telegram_account else None
 
         if chat_id:
-            send_pdf_to_telegram.delay(chat_id, tmp_path, f"Sizning {period} uchun hisobotingiz")
+            send_pdf_to_telegram.delay(chat_id, pdf_b64, f"Sizning {period} uchun hisobotingiz")
             return Response({"message": "Hisobot Telegram botingizga yuborilmoqda!"}, status=status.HTTP_200_OK)
         else:
             return Response({"error": "Telegram ID topilmadi!"}, status=status.HTTP_400_BAD_REQUEST)
