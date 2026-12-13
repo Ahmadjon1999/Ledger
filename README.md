@@ -1,23 +1,23 @@
-# Kirim-Chiqim API
+# Income-Expense API
 
-Django Rest Framework yordamida yozilgan JWT autentifikatsiyali Kirim-Chiqim boshqaruv tizimi. Celery va Redis yordamida PDF hisobotlar fon rejimida yaratiladi va foydalanuvchining Telegram botiga avtomatik yuboriladi.
+An income-expense management system with JWT authentication, built with Django Rest Framework. Using Celery and Redis, PDF reports are generated in the background and automatically sent to the user's Telegram bot.
 
-## Texnologiyalar
+## Technologies
 
 - Python 3.12
 - Django + Django REST Framework
-- SimpleJWT (autentifikatsiya)
-- Celery + Redis (fon rejimidagi vazifalar)
-- Aiogram 3.12 (Telegram bot orqali hisobot yuborish)
+- SimpleJWT (authentication)
+- Celery + Redis (background tasks)
+- Aiogram 3.12 (sending reports via Telegram bot)
 - SQLite (development) / PostgreSQL (production, Docker)
-- Matplotlib + ReportLab (PDF hisobot va grafiklar)
+- Matplotlib + ReportLab (PDF reports and charts)
 - drf-spectacular (Swagger)
-
+[README.md](README.md)
 ---
 
-## O'rnatish bosqichlari (lokal, Docker'siz)
+## Installation steps (local, without Docker)
 
-### 1. Reponi clone qiling
+### 1. Clone the repo
 ```bash
 git clone <github_link>
 cd imtixon_DRF
@@ -29,12 +29,12 @@ python -m venv .venv
 .venv\Scripts\activate
 ```
 
-### 3. Kutubxonalarni o'rnating
+### 3. Install the libraries
 ```bash
 pip install -r requirements.txt
 ```
 
-### 4. .env fayl yarating
+### 4. Create a .env file
 ```
 SECRET_KEY=your-secret-key
 DEBUG=True
@@ -47,28 +47,28 @@ CELERY_BROKER_URL=redis://127.0.0.1:6379/0
 CELERY_RESULT_BACKEND=redis://127.0.0.1:6379/0
 ```
 
-### 5. Migratsiya
+### 5. Migrations
 ```bash
 python manage.py migrate
 ```
 
-### 6. Superuser yarating
+### 6. Create a superuser
 ```bash
 python manage.py createsuperuser
 ```
 
-### 7. Redis'ni ishga tushiring
-Redis lokal kompyuterda o'rnatilgan yoki Docker orqali ishga tushirilgan bo'lishi kerak:
+### 7. Start Redis
+Redis must be installed on the local machine or started via Docker:
 ```bash
 docker run -d -p 6379:6379 redis:alpine
 ```
 
-### 8. Serverni ishga tushiring
+### 8. Start the server
 ```bash
 python manage.py runserver
 ```
 
-### 9. Celery Worker'ni ishga tushiring (alohida terminalda)
+### 9. Start the Celery worker (in a separate terminal)
 ```bash
 celery -A config worker -l info
 ```
@@ -80,30 +80,30 @@ http://127.0.0.1:8000/api/docs/
 
 ---
 
-## Ko'p bosqichli Ro'yxatdan o'tish
+## Multi-step Registration
 
 ```
-1-bosqich: Email + Parol kiritiladi
-2-bosqich: Emailga OTP kod yuboriladi, tasdiqlanadi
-3-bosqich: First name, Last name, Username to'ldiriladi
+Step 1: Email + password are entered
+Step 2: An OTP code is sent to the email and verified
+Step 3: First name, last name and username are filled in
 ```
 
 ---
 
-## API Endpointlar
+## API Endpoints
 
-### Foydalanuvchi (Users)
+### Users
 
-| URL | Method | Tavsif | Token |
+| URL | Method | Description | Token |
 |-----|--------|--------|-------|
-| `/user/signup/` | POST | Ro'yxatdan o'tish (email + parol) | Yo'q |
-| `/user/code-verify/` | POST | OTP kodni tasdiqlash | Yo'q |
-| `/user/update-info/` | PUT | Profil to'ldirish (ism, familiya) | Ha (VERIFY) |
-| `/user/edit-profile/` | PUT | Profil tahrirlash | Ha (DONE) |
-| `/user/login/` | POST | Kirish (email yoki username) | Yo'q |
-| `/user/logout/` | POST | Chiqish (refresh token blacklist) | Ha |
+| `/user/signup/` | POST | Sign up (email + password) | No |
+| `/user/code-verify/` | POST | Verify OTP code | No |
+| `/user/update-info/` | PUT | Complete profile (first name, last name) | Yes (VERIFY) |
+| `/user/edit-profile/` | PUT | Edit profile | Yes (DONE) |
+| `/user/login/` | POST | Login (email or username) | No |
+| `/user/logout/` | POST | Logout (refresh token blacklist) | Yes |
 
-### Signup - 1-bosqich
+### Signup - Step 1
 ```json
 POST /user/signup/
 {
@@ -119,7 +119,7 @@ Response:
 }
 ```
 
-### Signup - 2-bosqich
+### Signup - Step 2
 ```json
 POST /user/code-verify/
 {
@@ -138,7 +138,7 @@ Response:
 }
 ```
 
-### Signup - 3-bosqich
+### Signup - Step 3
 ```json
 PUT /user/update-info/
 Authorization: Bearer <access_token>
@@ -153,7 +153,7 @@ Authorization: Bearer <access_token>
 ```json
 POST /user/login/
 {
-    "login": "user@gmail.com",   // email yoki username
+    "login": "user@gmail.com",   // email or username
     "password": "Parol123"
 }
 ```
@@ -177,7 +177,7 @@ Authorization: Bearer <access_token>
 }
 ```
 
-### Profil tahrirlash
+### Edit profile
 ```json
 PUT /user/edit-profile/
 Authorization: Bearer <access_token>
@@ -194,35 +194,35 @@ Authorization: Bearer <access_token>
 
 ---
 
-### Kategoriyalar (Categories)
+### Categories
 
-| URL | Method | Tavsif | Token |
+| URL | Method | Description | Token |
 |-----|--------|--------|-------|
-| `/transaction/categories/` | GET | Barcha kategoriyalar | Ha |
-| `/transaction/categories/` | POST | Kategoriya yaratish | Ha |
-| `/transaction/categories/{id}/` | GET | Kategoriya detail | Ha |
-| `/transaction/categories/{id}/` | PUT | Kategoriya yangilash | Ha |
-| `/transaction/categories/{id}/` | DELETE | Kategoriya o'chirish | Ha |
+| `/transaction/categories/` | GET | All categories | Yes |
+| `/transaction/categories/` | POST | Create category | Yes |
+| `/transaction/categories/{id}/` | GET | Category detail | Yes |
+| `/transaction/categories/{id}/` | PUT | Update category | Yes |
+| `/transaction/categories/{id}/` | DELETE | Delete category | Yes |
 
 ```json
 POST /transaction/categories/
 Authorization: Bearer <access_token>
 {
-    "name": "Oziq-ovqat"
+    "name": "Food"
 }
 ```
 
 ---
 
-### Tranzaksiyalar (Transactions)
+### Transactions
 
-| URL | Method | Tavsif | Token |
+| URL | Method | Description | Token |
 |-----|--------|--------|-------|
-| `/transaction/transactions/` | GET | Barcha tranzaksiyalar | Ha |
-| `/transaction/transactions/` | POST | Tranzaksiya yaratish | Ha |
-| `/transaction/transactions/{id}/` | GET | Tranzaksiya detail | Ha |
-| `/transaction/transactions/{id}/` | PUT | Tranzaksiya yangilash | Ha |
-| `/transaction/transactions/{id}/` | DELETE | Tranzaksiya o'chirish | Ha |
+| `/transaction/transactions/` | GET | All transactions | Yes |
+| `/transaction/transactions/` | POST | Create transaction | Yes |
+| `/transaction/transactions/{id}/` | GET | Transaction detail | Yes |
+| `/transaction/transactions/{id}/` | PUT | Update transaction | Yes |
+| `/transaction/transactions/{id}/` | DELETE | Delete transaction | Yes |
 
 ```json
 POST /transaction/transactions/
@@ -232,43 +232,43 @@ Authorization: Bearer <access_token>
     "amount": 100,
     "currency": "USD",
     "category": "category-uuid",
-    "description": "Kafe",
+    "description": "Cafe",
     "date": "2026-06-26T18:00:00"
 }
 ```
 
-#### Filterlar
+#### Filters
 ```
-GET /transaction/transactions/?type=income       — faqat kirimlar
-GET /transaction/transactions/?type=expense      — faqat chiqimlar
-GET /transaction/transactions/?category=uuid     — kategoriya bo'yicha
-GET /transaction/transactions/?page=2            — sahifalash (20 ta)
+GET /transaction/transactions/?type=income       — income only
+GET /transaction/transactions/?type=expense      — expenses only
+GET /transaction/transactions/?category=uuid     — by category
+GET /transaction/transactions/?page=2            — pagination (20 items)
 ```
 
-#### Valyutalar
-| Kod | Nomi |
+#### Currencies
+| Code | Name |
 |-----|------|
-| SUM | So'm |
+| SUM | Uzbek Sum |
 | USD | Dollar |
 | EUR | Euro |
-| RUB | Rubl |
+| RUB | Ruble |
 
 ---
 
-### Statistika
+### Statistics
 
-| URL | Method | Tavsif | Token |
+| URL | Method | Description | Token |
 |-----|--------|--------|-------|
-| `/transaction/statistics/` | GET | Kirim/Chiqim statistikasi | Ha |
+| `/transaction/statistics/` | GET | Income/expense statistics | Yes |
 
 ```
-GET /transaction/statistics/                        — oylik, SUM
-GET /transaction/statistics/?period=day             — kunlik
-GET /transaction/statistics/?period=week            — haftalik
-GET /transaction/statistics/?period=month           — oylik
-GET /transaction/statistics/?period=year            — yillik
-GET /transaction/statistics/?period=all             — barcha vaqt
-GET /transaction/statistics/?currency=USD           — USD da
+GET /transaction/statistics/                        — monthly, SUM
+GET /transaction/statistics/?period=day             — daily
+GET /transaction/statistics/?period=week            — weekly
+GET /transaction/statistics/?period=month           — monthly
+GET /transaction/statistics/?period=year            — yearly
+GET /transaction/statistics/?period=all             — all time
+GET /transaction/statistics/?currency=USD           — in USD
 GET /transaction/statistics/?period=week&currency=EUR
 ```
 
@@ -281,37 +281,37 @@ Response:
     "expense": 2000000,
     "balance": 3000000,
     "income_by_category": {
-        "Maosh": "100%"
+        "Salary": "100%"
     },
     "expense_by_category": {
-        "Oziq-ovqat": "45%",
+        "Food": "45%",
         "Transport": "30%",
-        "Kommunal": "25%"
+        "Utilities": "25%"
     }
 }
 ```
 
 ---
 
-### PDF Hisobot (Celery orqali fon rejimida, Telegram botga yuboriladi)
+### PDF Report (in the background via Celery, sent to the Telegram bot)
 
-| URL | Method | Tavsif | Token |
+| URL | Method | Description | Token |
 |-----|--------|--------|-------|
-| `/transaction/report/` | GET | PDF hisobotni Telegram botga yuborishni boshlash | Ha |
+| `/transaction/report/` | GET | Start sending the PDF report to the Telegram bot | Yes |
 
 ```
-GET /transaction/report/                        — oylik, SUM
-GET /transaction/report/?period=week            — haftalik
+GET /transaction/report/                        — monthly, SUM
+GET /transaction/report/?period=week            — weekly
 GET /transaction/report/?period=all&currency=USD
 ```
 
-**Eslatma:** Bu endpoint endi PDF faylni to'g'ridan-to'g'ri **yuklab bermaydi**. Buning o'rniga:
+**Note:** This endpoint no longer **downloads** the PDF file directly. Instead:
 
-1. So'rov yuborilganda, Django view Celery vazifasini navbatga qo'shadi (`.delay()`) va foydalanuvchiga darhol javob qaytaradi (masalan `"Hisobot tayyorlanmoqda, tez orada Telegram botga yuboriladi"`).
-2. Celery worker fon rejimida ishlaydi: statistikani hisoblab, Matplotlib orqali grafik va doira diagrammalarni chizadi, ReportLab bilan PDF hisobotni yig'adi.
-3. Tayyor PDF fayl foydalanuvchining Telegram bot chatiga **Aiogram 3.12** orqali (Bot API yordamida) **avtomatik yuboriladi**.
+1. When a request is sent, the Django view adds a Celery task to the queue (`.delay()`) and immediately returns a response to the user (for example `"Report is being prepared and will be sent to the Telegram bot shortly"`).
+2. The Celery worker runs in the background: it calculates the statistics, draws charts and pie charts with Matplotlib, and assembles the PDF report with ReportLab.
+3. The finished PDF file is **automatically sent** to the user's Telegram bot chat via **Aiogram 3.12** (using the Bot API).
 
-Response (darhol qaytadigan javob):
+Response (returned immediately):
 ```json
 {
     "message": "Hisobot tayyorlanmoqda, tez orada Telegram botga yuboriladi",
@@ -319,37 +319,37 @@ Response (darhol qaytadigan javob):
 }
 ```
 
-PDF ichida:
-- Kirim va Chiqim dinamikasi (chiziqli grafik)
-- Chiqim kategoriyalar kesimida (doira diagram)
-- Kirim kategoriyalar kesimida (doira diagram)
+The PDF contains:
+- Income and expense dynamics (line chart)
+- Expenses by category (pie chart)
+- Income by category (pie chart)
 
 ---
 
-## Parol talablari
-- Kamida 8 ta belgi
-- Faqat harf va raqamlardan iborat
-- Raqam bilan boshlanmasin
+## Password requirements
+- At least 8 characters
+- Letters and digits only
+- Must not start with a digit
 
 ---
 
-## Auth holatlari (auth_status)
+## Auth statuses (auth_status)
 
-| Holat | Tavsif |
+| Status | Description |
 |-------|--------|
-| NEW | Email + parol kiritildi |
-| VERIFY | OTP tasdiqlandi |
-| DONE | Profil to'ldirildi |
+| NEW | Email + password entered |
+| VERIFY | OTP verified |
+| DONE | Profile completed |
 
 ---
 
-## DOCKER - LOYIHANI ISHGA TUSHIRISH
+## DOCKER - RUNNING THE PROJECT
 
-### 1. O'rnatishlar
-- [ ] Docker Desktop o'rnatish (docker.com)
-- [ ] WSL yangilash: `wsl --update --web-download`
+### 1. Installation
+- [ ] Install Docker Desktop (docker.com)
+- [ ] Update WSL: `wsl --update --web-download`
 
-### 2. Kutubxonalar
+### 2. Libraries
 ```bash
 pip install gunicorn psycopg2-binary celery redis aiogram
 pip freeze > requirements.txt
@@ -374,7 +374,7 @@ from .celery import app as celery_app
 __all__ = ('celery_app',)
 ```
 
-### 5. `settings.py`ga qo'shimcha sozlamalar
+### 5. Additional settings in `settings.py`
 ```python
 CELERY_BROKER_URL = os.environ.get('CELERY_BROKER_URL')
 CELERY_RESULT_BACKEND = os.environ.get('CELERY_RESULT_BACKEND')
@@ -452,7 +452,7 @@ volumes:
   postgres_data:
 ```
 
-### 9. .env (Docker uchun)
+### 9. .env (for Docker)
 ```
 SECRET_KEY=your-secret-key
 DEBUG=False
@@ -466,32 +466,32 @@ EMAIL_HOST_PASSWORD=app-password
 CELERY_BROKER_URL=redis://redis:6379/0
 CELERY_RESULT_BACKEND=redis://redis:6379/0
 
-TELEGRAM_BOT_TOKEN=your-bot-token   # Aiogram orqali botni ishga tushirish uchun
+TELEGRAM_BOT_TOKEN=your-bot-token   # for running the bot via Aiogram
 ```
 
-### 10. Ishga tushirish
+### 10. Running
 ```bash
 docker-compose up --build -d
 docker-compose exec web python manage.py migrate
 docker-compose exec web python manage.py createsuperuser
 ```
 
-### 11. Ubuntu serverda
+### 11. On an Ubuntu server
 ```bash
 sudo apt install docker.io docker-compose
 git clone <link>
-# .env fayl yarating
+# create a .env file
 docker-compose up --build -d
 docker-compose exec web python manage.py migrate
 ```
 
-### 12. Loglarni tekshirish (debugging uchun)
+### 12. Checking logs (for debugging)
 ```bash
-docker-compose logs -f celery      # Celery worker loglari
-docker-compose logs -f web         # Django/Gunicorn loglari
+docker-compose logs -f celery      # Celery worker logs
+docker-compose logs -f web         # Django/Gunicorn logs
 ```
 
 ---
 
-## Postman uchun link
+## Postman link
 https://documenter.getpostman.com/view/54877773/2sBXwyG6wk
